@@ -481,6 +481,7 @@ def doctor_report() -> list[str]:
         + (f" ({jwt_shape(keychain)})" if keychain else "")
     )
 
+    sessions = iter_auth_sessions()
     working, notes = resolve_working_session()
     lines.append("")
     lines.append("API probes:")
@@ -490,7 +491,11 @@ def doctor_report() -> list[str]:
         lines.append("  (no sessions to probe)")
 
     lines.append("")
-    if working is None:
+    if not sessions:
+        lines.append("RESULT: no session found")
+        lines.append("Fix: open Cursor desktop, sign out/in, then re-run doctor.")
+        lines.append("Or run: agent login / cursor-agent login")
+    elif working is None:
         lines.append("RESULT: session files found but API rejected them")
         lines.append("Fix: in Cursor desktop, sign out and sign back in, then re-run doctor.")
         lines.append("Also try: agent login")
