@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+# <xbar.title>Cursor Usage</xbar.title>
+# <xbar.version>v1.0.0</xbar.version>
+# <xbar.author>Cursor Agent</xbar.author>
+# <xbar.author.github></xbar.author.github>
+# <xbar.desc>Shows Cursor billing-cycle usage: Cursor Models vs Other Models, tokens, usage %, daily breakdown, charts and tables.</xbar.desc>
+# <xbar.dependencies>python3</xbar.dependencies>
+# <xbar.abouturl>https://cursor.com/dashboard?tab=usage</xbar.abouturl>
+# <xbar.image></xbar.image>
+"""xbar plugin entry point for Cursor usage."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent if (HERE.parent / "cursor_usage").is_dir() else HERE
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from cursor_usage.__main__ import load_report  # noqa: E402
+from cursor_usage.render import render_xbar  # noqa: E402
+
+
+def main() -> int:
+    force_demo = "--demo" in sys.argv[1:]
+    report = load_report(force_demo=force_demo)
+    print(render_xbar(report, plugin_path=str(Path(__file__).resolve())))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

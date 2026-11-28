@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cursor Usage</title>
+  <style>
+    :root {
+      --bg: #0f141b;
+      --panel: #171d27;
+      --ink: #e8eef7;
+      --muted: #8b97a8;
+      --cursor: #58a6ff;
+      --other: #7ee787;
+      --accent: #ffb347;
+      --line: #2a3342;
+      --danger: #ff6b6b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(1000px 500px at 10% -10%, #1b2a44 0%, transparent 55%),
+        radial-gradient(800px 400px at 100% 0%, #24331f 0%, transparent 50%),
+        var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+    h1 {
+      font-family: "IBM Plex Serif", Georgia, serif;
+      font-weight: 600;
+      font-size: clamp(2rem, 4vw, 2.8rem);
+      margin: 0 0 8px;
+      letter-spacing: -0.02em;
+    }
+    .sub { color: var(--muted); margin-bottom: 28px; }
+    .badge {
+      display: inline-block;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-right: 8px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 800px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .stat {
+      background: color-mix(in srgb, var(--panel) 92%, black);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px 18px;
+    }
+    .stat .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .stat .value { font-size: 2rem; font-weight: 600; margin-top: 6px; }
+    .stat .hint { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    section {
+      background: color-mix(in srgb, var(--panel) 92%, black);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    section h2 {
+      margin: 0 0 14px;
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+    canvas { width: 100%; height: auto; display: block; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .bar {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--line);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .bar > span { display: block; height: 100%; }
+    .cursor { color: var(--cursor); }
+    .other { color: var(--other); }
+    .foot { color: var(--muted); font-size: 12px; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="badge" id="sourceBadge">loading</div>
+    <div class="badge" id="planBadge"></div>
+    <h1>Cursor usage</h1>
+    <p class="sub" id="cycleLine">Billing cycle</p>
+
+    <div class="grid">
+      <div class="stat">
+        <div class="label">Cursor Models</div>
+        <div class="value cursor" id="cursorPct">—</div>
+        <div class="hint" id="cursorTokens"></div>
+        <div class="bar"><span id="cursorBar" style="width:0%;background:var(--cursor)"></span></div>
+      </div>
+      <div class="stat">
+        <div class="label">Other Models</div>
+        <div class="value other" id="otherPct">—</div>
+        <div class="hint" id="otherTokens"></div>
+        <div class="bar"><span id="otherBar" style="width:0%;background:var(--other)"></span></div>
+      </div>
+      <div class="stat">
+        <div class="label">Total usage</div>
+        <div class="value" id="totalPct">—</div>
+        <div class="hint" id="daysLeft"></div>
+        <div class="bar"><span id="totalBar" style="width:0%;background:var(--accent)"></span></div>
+      </div>
+    </div>
+
+    <section>
+      <h2>Daily tokens</h2>
+      <canvas id="dailyChart" width="1000" height="280"></canvas>
+    </section>
+
+    <section>
+      <h2>Models this cycle</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Model</th><th>Pool</th><th>Tokens</th><th>Share</th><th>Est. cost</th>
+          </tr>
+        </thead>
+        <tbody id="modelBody"></tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Daily breakdown</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th><th>Cursor</th><th>Other</th><th>Total</th><th>Est. cost</th>
+          </tr>
+        </thead>
+        <tbody id="dayBody"></tbody>
+      </table>
+    </section>
+
+    <p class="foot" id="foot"></p>
+  </main>
+  <script>
+    const data = {"source": "demo", "email": "demo@example.com", "plan_name": "Pro+", "billing_cycle_start": "2026-11-16T08:00:00+00:00", "billing_cycle_end": "2026-12-16T08:00:00+00:00", "days_remaining": 18, "cursor_percent": 34.0, "other_percent": 72.0, "total_percent": 58.0, "plan_used_cents": 11600.0, "plan_limit_cents": 20000.0, "plan_included_cents": 9800.0, "plan_bonus_cents": 1800.0, "models": [{"name": "composer-2", "pool": "Cursor Models", "input_tokens": 820000, "output_tokens": 210000, "cache_write_tokens": 95000, "cache_read_tokens": 1400000, "total_tokens": 2525000, "total_cents": 1840.0, "token_share": 31.2}, {"name": "claude-4.6-sonnet-medium-thinking", "pool": "Other Models", "input_tokens": 640000, "output_tokens": 380000, "cache_write_tokens": 120000, "cache_read_tokens": 980000, "total_tokens": 2120000, "total_cents": 4120.5, "token_share": 26.2}, {"name": "gpt-5.2", "pool": "Other Models", "input_tokens": 410000, "output_tokens": 190000, "cache_write_tokens": 40000, "cache_read_tokens": 520000, "total_tokens": 1160000, "total_cents": 2750.0, "token_share": 14.3}, {"name": "grok-code", "pool": "Cursor Models", "input_tokens": 300000, "output_tokens": 95000, "cache_write_tokens": 20000, "cache_read_tokens": 410000, "total_tokens": 825000, "total_cents": 620.0, "token_share": 10.2}, {"name": "claude-4.6-opus-high-thinking", "pool": "Other Models", "input_tokens": 180000, "output_tokens": 240000, "cache_write_tokens": 55000, "cache_read_tokens": 260000, "total_tokens": 735000, "total_cents": 3980.0, "token_share": 9.1}, {"name": "auto", "pool": "Cursor Models", "input_tokens": 150000, "output_tokens": 40000, "cache_write_tokens": 10000, "cache_read_tokens": 220000, "total_tokens": 420000, "total_cents": 210.0, "token_share": 5.2}, {"name": "gemini-3-pro", "pool": "Other Models", "input_tokens": 90000, "output_tokens": 55000, "cache_write_tokens": 12000, "cache_read_tokens": 140000, "total_tokens": 297000, "total_cents": 880.0, "token_share": 3.8}], "days": [{"date": "2026-11-16", "cursor_tokens": 42000, "other_tokens": 88000, "total_tokens": 130000, "total_cents": 310.0, "models": {"composer-2": 23100, "claude-4.6-sonnet-medium-thinking": 39600, "gpt-5.2": 22000}}, {"date": "2026-11-17", "cursor_tokens": 55000, "other_tokens": 120000, "total_tokens": 175000, "total_cents": 420.0, "models": {"composer-2": 30250, "claude-4.6-sonnet-medium-thinking": 54000, "gpt-5.2": 30000}}, {"date": "2026-11-18", "cursor_tokens": 38000, "other_tokens": 70000, "total_tokens": 108000, "total_cents": 250.0, "models": {"composer-2": 20900, "claude-4.6-sonnet-medium-thinking": 31500, "gpt-5.2": 17500}}, {"date": "2026-11-19", "cursor_tokens": 0, "other_tokens": 0, "total_tokens": 0, "total_cents": 0.0, "models": {"composer-2": 0, "claude-4.6-sonnet-medium-thinking": 0, "gpt-5.2": 0}}, {"date": "2026-11-20", "cursor_tokens": 61000, "other_tokens": 150000, "total_tokens": 211000, "total_cents": 510.0, "models": {"composer-2": 33550, "claude-4.6-sonnet-medium-thinking": 67500, "gpt-5.2": 37500}}, {"date": "2026-11-21", "cursor_tokens": 74000, "other_tokens": 190000, "total_tokens": 264000, "total_cents": 680.0, "models": {"composer-2": 40700, "claude-4.6-sonnet-medium-thinking": 85500, "gpt-5.2": 47500}}, {"date": "2026-11-22", "cursor_tokens": 49000, "other_tokens": 110000, "total_tokens": 159000, "total_cents": 390.0, "models": {"composer-2": 26950, "claude-4.6-sonnet-medium-thinking": 49500, "gpt-5.2": 27500}}, {"date": "2026-11-23", "cursor_tokens": 58000, "other_tokens": 140000, "total_tokens": 198000, "total_cents": 470.0, "models": {"composer-2": 31900, "claude-4.6-sonnet-medium-thinking": 63000, "gpt-5.2": 35000}}, {"date": "2026-11-24", "cursor_tokens": 80000, "other_tokens": 210000, "total_tokens": 290000, "total_cents": 760.0, "models": {"composer-2": 44000, "claude-4.6-sonnet-medium-thinking": 94500, "gpt-5.2": 52500}}, {"date": "2026-11-25", "cursor_tokens": 66000, "other_tokens": 175000, "total_tokens": 241000, "total_cents": 620.0, "models": {"composer-2": 36300, "claude-4.6-sonnet-medium-thinking": 78750, "gpt-5.2": 43750}}, {"date": "2026-11-26", "cursor_tokens": 52000, "other_tokens": 130000, "total_tokens": 182000, "total_cents": 450.0, "models": {"composer-2": 28600, "claude-4.6-sonnet-medium-thinking": 58500, "gpt-5.2": 32500}}, {"date": "2026-11-27", "cursor_tokens": 71000, "other_tokens": 198000, "total_tokens": 269000, "total_cents": 710.0, "models": {"composer-2": 39050, "claude-4.6-sonnet-medium-thinking": 89100, "gpt-5.2": 49500}}, {"date": "2026-11-28", "cursor_tokens": 44000, "other_tokens": 95000, "total_tokens": 139000, "total_cents": 340.0, "models": {"composer-2": 24200, "claude-4.6-sonnet-medium-thinking": 42750, "gpt-5.2": 23750}}], "cursor_tokens": 3770000, "other_tokens": 4312000, "total_tokens": 8082000, "total_cents": 14400.5, "fetched_at": "2026-11-28T02:47:41+00:00", "error": null};
+
+    const fmtTokens = (n) => {
+      const a = Math.abs(n);
+      if (a >= 1e9) return (n/1e9).toFixed(2) + "B";
+      if (a >= 1e6) return (n/1e6).toFixed(2) + "M";
+      if (a >= 1e3) return (n/1e3).toFixed(1) + "K";
+      return String(n);
+    };
+    const fmtUsd = (cents) => "$" + (cents/100).toFixed(2);
+
+    document.getElementById("sourceBadge").textContent = data.source === "demo" ? "Sample data" : "Live Cursor session";
+    document.getElementById("planBadge").textContent = (data.plan_name || "Plan") + (data.email ? " · " + data.email : "");
+    document.getElementById("cycleLine").textContent =
+      (data.billing_cycle_start || "?").slice(0,10) + " → " + (data.billing_cycle_end || "?").slice(0,10);
+    document.getElementById("cursorPct").textContent = data.cursor_percent.toFixed(1) + "%";
+    document.getElementById("otherPct").textContent = data.other_percent.toFixed(1) + "%";
+    document.getElementById("totalPct").textContent = data.total_percent.toFixed(1) + "%";
+    document.getElementById("cursorTokens").textContent = fmtTokens(data.cursor_tokens) + " tokens";
+    document.getElementById("otherTokens").textContent = fmtTokens(data.other_tokens) + " tokens";
+    document.getElementById("daysLeft").textContent =
+      data.days_remaining == null ? "" : data.days_remaining + " days until reset";
+    document.getElementById("cursorBar").style.width = Math.min(100, data.cursor_percent) + "%";
+    document.getElementById("otherBar").style.width = Math.min(100, data.other_percent) + "%";
+    document.getElementById("totalBar").style.width = Math.min(100, data.total_percent) + "%";
+
+    const modelBody = document.getElementById("modelBody");
+    for (const m of data.models) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${m.name}</td><td>${m.pool}</td><td>${fmtTokens(m.total_tokens)}</td><td>${m.token_share.toFixed(1)}%</td><td>${fmtUsd(m.total_cents)}</td>`;
+      modelBody.appendChild(tr);
+    }
+
+    const dayBody = document.getElementById("dayBody");
+    for (const d of data.days) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${d.date}</td><td>${fmtTokens(d.cursor_tokens)}</td><td>${fmtTokens(d.other_tokens)}</td><td>${fmtTokens(d.total_tokens)}</td><td>${fmtUsd(d.total_cents)}</td>`;
+      dayBody.appendChild(tr);
+    }
+
+    document.getElementById("foot").textContent =
+      "Fetched " + data.fetched_at + " · totals are from Cursor dashboard aggregations";
+
+    const canvas = document.getElementById("dailyChart");
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width, h = canvas.height;
+    const pad = { l: 48, r: 20, t: 20, b: 36 };
+    const days = data.days;
+    const peak = Math.max(1, ...days.map(d => d.total_tokens));
+    ctx.fillStyle = "#10161f";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "#2a3342";
+    ctx.beginPath();
+    for (let i = 0; i <= 4; i++) {
+      const y = pad.t + ((h - pad.t - pad.b) * i) / 4;
+      ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y);
+    }
+    ctx.stroke();
+    const n = Math.max(1, days.length);
+    const gap = 6;
+    const barW = Math.max(4, ((w - pad.l - pad.r) - gap * (n + 1)) / n);
+    days.forEach((d, i) => {
+      const x = pad.l + gap + i * (barW + gap);
+      const otherH = (h - pad.t - pad.b) * (d.other_tokens / peak);
+      const cursorH = (h - pad.t - pad.b) * (d.cursor_tokens / peak);
+      let y = h - pad.b;
+      ctx.fillStyle = "#7ee787";
+      ctx.fillRect(x, y - otherH, barW, otherH);
+      y -= otherH;
+      ctx.fillStyle = "#58a6ff";
+      ctx.fillRect(x, y - cursorH, barW, cursorH);
+    });
+    ctx.fillStyle = "#8b97a8";
+    ctx.font = "12px sans-serif";
+    if (days.length) {
+      ctx.fillText(days[0].date.slice(5), pad.l, h - 12);
+      ctx.fillText(days[days.length-1].date.slice(5), w - pad.r - 40, h - 12);
+    }
+    ctx.fillStyle = "#58a6ff"; ctx.fillRect(pad.l, 8, 10, 10);
+    ctx.fillStyle = "#8b97a8"; ctx.fillText("Cursor", pad.l + 16, 17);
+    ctx.fillStyle = "#7ee787"; ctx.fillRect(pad.l + 80, 8, 10, 10);
+    ctx.fillStyle = "#8b97a8"; ctx.fillText("Other", pad.l + 96, 17);
+  </script>
+</body>
+</html>
