@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # <xbar.title>Cursor Usage</xbar.title>
-# <xbar.version>v1.0.0</xbar.version>
+# <xbar.version>v1.1.0</xbar.version>
 # <xbar.author>Cursor Agent</xbar.author>
-# <xbar.author.github></xbar.author.github>
-# <xbar.desc>Shows Cursor billing-cycle usage: Cursor Models vs Other Models, tokens, usage %, daily breakdown, charts and tables.</xbar.desc>
+# <xbar.author.github>tats-tagawa</xbar.author.github>
+# <xbar.desc>Shows Cursor billing-cycle usage every 5 minutes: Cursor Models vs Other Models, tokens, usage %, daily breakdown, charts and tables. Refresh interval is set by the .5m. filename.</xbar.desc>
 # <xbar.dependencies>python3</xbar.dependencies>
-# <xbar.abouturl>https://cursor.com/dashboard?tab=usage</xbar.abouturl>
+# <xbar.abouturl>https://github.com/tats-tagawa/xbar-cursor</xbar.abouturl>
 # <xbar.image></xbar.image>
 """xbar plugin entry point for Cursor usage."""
 

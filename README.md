@@ -23,8 +23,8 @@ Click the item for gauges, token-share and daily charts, per-model and per-day t
 ## Install
 
 ```bash
-git clone <this-repo>
-cd <this-repo>
+git clone https://github.com/tats-tagawa/xbar-cursor.git
+cd xbar-cursor
 ./scripts/install.sh
 ```
 
@@ -34,7 +34,7 @@ The installer copies the plugin to:
 
 `~/Library/Application Support/xbar/plugins/cursor-usage.5m.py`
 
-Refresh interval defaults to **5 minutes** (change by renaming, e.g. `cursor-usage.1m.py`).
+xbar reads the refresh interval from that filename: **`.5m.` means every 5 minutes**. The installer removes older `cursor-usage*.py` copies with other intervals. To change it later, rename the file in xbar’s plugin folder (e.g. `cursor-usage.1m.py`) or use xbar’s plugin settings.
 
 ## Preview without Cursor
 

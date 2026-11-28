@@ -171,12 +171,13 @@ def render_xbar(report: UsageReport, *, plugin_path: str | None = None) -> str:
     lines.append("---")
     lines.append("Open Cursor Usage dashboard | href=https://cursor.com/dashboard?tab=usage")
     lines.append("Refresh now | refresh=true")
+    lines.append("Auto-refresh: every 5 minutes | size=11")
 
     if report.source == "demo":
         msg = report.error or "Showing sample data"
         lines.append(f"{msg} | color=orange size=11 length=80")
     lines.append(f"Fetched {report.fetched_at} · source={report.source} | size=10")
-    lines.append("cursor-usage xbar plugin | href=https://xbarapp.com size=10")
+    lines.append("cursor-usage xbar plugin | href=https://github.com/tats-tagawa/xbar-cursor size=10")
     return "\n".join(lines)
 
 
