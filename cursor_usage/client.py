@@ -20,9 +20,16 @@ class CursorAPIError(Exception):
 
 
 class CursorClient:
-    def __init__(self, token: str, api_base: str = API_BASE) -> None:
+    def __init__(
+        self,
+        token: str,
+        api_base: str = API_BASE,
+        *,
+        client_type: str = "ide",
+    ) -> None:
         self.token = token
         self.api_base = api_base.rstrip("/")
+        self.client_type = client_type
 
     def call(self, method: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
         body = json.dumps(payload or {}).encode("utf-8")
@@ -34,7 +41,7 @@ class CursorClient:
                 "Authorization": f"Bearer {self.token}",
                 "Content-Type": "application/json",
                 "Connect-Protocol-Version": "1",
-                "x-cursor-client-type": "cli",
+                "x-cursor-client-type": self.client_type,
             },
         )
         try:

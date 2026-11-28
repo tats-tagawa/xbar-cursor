@@ -8,12 +8,7 @@ import sys
 from pathlib import Path
 
 from .aggregate import UsageReport, fetch_usage_report
-from .auth import (
-    doctor_report,
-    ensure_fresh_session,
-    load_auth_session,
-    refresh_access_token,
-)
+from .auth import doctor_report, resolve_working_session
 from .client import CursorAPIError, CursorClient
 from .demo import demo_report
 from .render import render_xbar, write_html_report
@@ -23,35 +18,31 @@ def load_report(*, force_demo: bool = False) -> UsageReport:
     if force_demo:
         return demo_report()
 
-    session = load_auth_session()
+    session, _notes = resolve_working_session()
     if session is None:
         report = demo_report()
         report.error = (
-            "No Cursor session found. Showing sample data. "
-            "Open Cursor desktop while signed in, or run: python3 -m cursor_usage --doctor"
+            "Cursor session found but usage API rejected it. Showing sample data. "
+            "Run: python3 -m cursor_usage --doctor"
         )
         return report
 
-    session = ensure_fresh_session(session)
-    try:
-        return fetch_usage_report(CursorClient(session.access_token), email=session.email)
-    except CursorAPIError as exc:
-        if exc.auth and session.refresh_token:
-            new_token = refresh_access_token(session.refresh_token)
-            if new_token:
-                try:
-                    return fetch_usage_report(
-                        CursorClient(new_token),
-                        email=session.email,
-                    )
-                except CursorAPIError as retry_exc:
-                    exc = retry_exc
+    # Source looks like "state.vscdb:...(ide)" — extract client type if present.
+    client_type = "ide"
+    if session.source.endswith("(cli)"):
+        client_type = "cli"
 
+    try:
+        return fetch_usage_report(
+            CursorClient(session.access_token, client_type=client_type),
+            email=session.email,
+        )
+    except CursorAPIError as exc:
         report = demo_report()
         report.source = "demo"
         report.error = (
             f"{exc} (auth source: {session.source}). "
-            "Try signing out/in of Cursor desktop, then: python3 -m cursor_usage --doctor"
+            "Run: python3 -m cursor_usage --doctor"
         )
         return report
 
