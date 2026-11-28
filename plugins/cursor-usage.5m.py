@@ -24,7 +24,14 @@ from cursor_usage.render import render_xbar  # noqa: E402
 
 
 def main() -> int:
-    force_demo = "--demo" in sys.argv[1:]
+    args = sys.argv[1:]
+    if "--doctor" in args:
+        from cursor_usage.auth import doctor_report
+
+        print("\n".join(doctor_report()))
+        return 0
+
+    force_demo = "--demo" in args
     report = load_report(force_demo=force_demo)
     print(render_xbar(report, plugin_path=str(Path(__file__).resolve())))
     return 0

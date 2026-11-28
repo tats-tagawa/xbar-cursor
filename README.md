@@ -45,6 +45,32 @@ python3 -m cursor_usage --demo --format html --html-out preview/index.html
 
 `preview/index.html` is a standalone dashboard with the same cycle / model / daily charts and tables.
 
+## Auth troubleshooting
+
+If the menu shows **sample/demo data** while you are signed in:
+
+```bash
+cd xbar-cursor
+python3 -m cursor_usage --doctor
+```
+
+The plugin looks for a session in this order:
+
+1. `CURSOR_ACCESS_TOKEN` env var
+2. Cursor desktop `state.vscdb` (`cursorAuth/accessToken`)
+3. CLI `~/.cursor/auth.json`
+4. macOS Keychain service `cursor-access-token` (from `agent login` / `cursor-agent login`)
+
+Expired tokens are refreshed in-memory via Cursor’s OAuth endpoint when a refresh token is available.
+
+Common fixes:
+
+- Fully quit and reopen **Cursor desktop**, confirm you are signed in
+- Sign out and back in once in Cursor desktop
+- Run `agent login` (or `cursor-agent login`) so Keychain/`auth.json` is populated
+- Re-install the plugin after pulling updates: `./scripts/install.sh`
+- In xbar: **Refresh all** (and allow Keychain access if macOS prompts)
+
 ## What it shows
 
 | Section | Contents |
@@ -73,6 +99,7 @@ These endpoints are undocumented and may change. Not affiliated with Anysphere /
 
 ```bash
 python3 -m cursor_usage                 # xbar text (live or demo fallback)
+python3 -m cursor_usage --doctor        # auth diagnostics (no token printed)
 python3 -m cursor_usage --demo          # force sample data
 python3 -m cursor_usage --format json
 python3 -m cursor_usage --format html --html-out preview/index.html
@@ -81,7 +108,9 @@ python3 -m cursor_usage --format html --html-out preview/index.html
 Optional env overrides:
 
 - `CURSOR_ACCESS_TOKEN` — use this bearer token instead of the local DB
+- `CURSOR_REFRESH_TOKEN` — optional companion for env-based auth
 - `CURSOR_STATE_DB` — custom path to `state.vscdb`
+- `CURSOR_AUTH_PATH` — custom path to CLI `auth.json`
 
 ## Uninstall
 
